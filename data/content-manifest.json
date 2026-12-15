@@ -1,0 +1,8 @@
+{
+  "content_version": "production-0042",
+  "data_class": "production_candidate",
+  "database": "words-f60a6ac94939a680155214d1997ba79153de3d5c478743ad2dcb6a0804276bf8.db",
+  "dataset_id": "yds-production-v1",
+  "schema_version": 2,
+  "sha256": "f60a6ac94939a680155214d1997ba79153de3d5c478743ad2dcb6a0804276bf8"
+}
