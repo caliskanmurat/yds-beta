@@ -15,8 +15,8 @@
     },
     {
       "path": "styles.css",
-      "sha256": "b88807920a50dc5d1328c1bd2a12b8b69e571757982fc070bbdba208d67225aa",
-      "bytes": 15501
+      "sha256": "97c493010cd88802ff67114558e0ce4482fccdc6904345c3f829ed668997b439",
+      "bytes": 17004
     },
     {
       "path": "manifest.webmanifest",
@@ -70,8 +70,8 @@
     },
     {
       "path": "js/app.js",
-      "sha256": "150a3dc5929809e7434e4ebfb63b5ce65cf005b107c5292c570b3d3ecc09c8cc",
-      "bytes": 91546
+      "sha256": "10db93461fb791d70ffef142ac90562827417645c8961f42177b127959f599d8",
+      "bytes": 92894
     },
     {
       "path": "js/content-compatibility.js",
@@ -159,5 +159,5 @@
       "bytes": 47670
     }
   ],
-  "build_id": "45693098acf58f0918976cdcd70ecafe4131db75f5652be710dbb868a89eced5"
+  "build_id": "eda9608d0c4b3c6c1626a9c1b0f816f51b5710c1846709ab18ab262320313069"
 }

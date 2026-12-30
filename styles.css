@@ -46,3 +46,23 @@
   .session-active .top-actions .icon-button{width:44px;min-height:44px;font-size:1.3rem}
   .session-active .top-actions{gap:4px}
 }
+
+/* T-1004: cevap değerlendirmesinde önce sonuç ve sonraki adım görünür. */
+.session-active .feedback-card{max-width:700px;margin:0 auto 16px;padding:12px 14px}
+.feedback-card h2{font-size:1.15rem;margin:0 0 2px;line-height:1.25}
+.feedback-card .feedback-word{font:500 clamp(1.2rem,4vw,1.6rem) Georgia,serif;margin:0 0 6px;overflow-wrap:anywhere}
+.feedback-card .feedback-options{gap:5px;margin:5px 0}
+.feedback-card .feedback-option{display:block;padding:6px 9px;line-height:1.25;overflow-wrap:anywhere}
+.feedback-card .feedback-option span{display:block;font-size:.76rem}
+.feedback-card .feedback-option strong{display:block;font-size:.94rem}
+.feedback-card .feedback-first-example{border-left:3px solid var(--accent);padding-left:9px;margin:7px 0}
+.feedback-card .feedback-example p{margin:0;font-size:.86rem;line-height:1.32;overflow-wrap:anywhere}
+.feedback-card .feedback-example p+p{color:var(--muted);margin-top:2px}
+.feedback-card .feedback-score{display:flex;gap:3px 10px;flex-wrap:wrap;margin:6px 0;font-size:.8rem;line-height:1.25}
+.feedback-card .feedback-score span{white-space:nowrap}
+.feedback-card #next{width:100%;min-height:44px}
+.feedback-card .feedback-details{margin:4px 0}
+.feedback-card .feedback-details summary{min-height:44px;padding:8px 0}
+.feedback-card .feedback-details ul{margin:0 0 8px;padding-left:20px}
+.feedback-card .feedback-details li{overflow-wrap:anywhere;margin:2px 0}
+.feedback-card .feedback-details .feedback-example{margin:8px 0}

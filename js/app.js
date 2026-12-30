@@ -503,11 +503,25 @@ function sessionView() {
   if (feedback) {
     const active = progress.activeSession(), game = active?.plan.game;
     if (game) ensureClock(active);
-    const optionResult = feedback.options?.length ? `<div class="feedback-options" aria-label="Soru seçenekleri ve sonuçları">${feedback.options.map(option => {
-      const correct = option.is_correct, wrong = option.id === feedback.selectedOptionId && !correct;
-      return `<div class="feedback-option${correct ? ' correct' : wrong ? ' incorrect' : ''}"><span>${correct ? '✓ Doğru seçenek' : wrong ? '✕ Seçtiğin yanlış seçenek' : 'Diğer seçenek'}</span><strong>${esc(option.option_text)}</strong></div>`;
-    }).join('')}</div>` : '';
-    $('view').innerHTML = page('Bir adım daha.', 'Cevabın bu cihazda kaydedildi.') + `<div class="feedback"><h2>${esc(feedback.title)}</h2><p><strong>${esc(feedback.word.lemma)}</strong> · ${esc(feedback.meaning.meaning_tr)}</p>${optionResult}${!optionResult && feedback.selected ? `<p class="muted">Seçtiğin anlam: ${esc(feedback.selected)}</p>` : ''}${examples(feedback.meaning.id)}${game ? `<p><strong>${game.score}</strong> oyun puanı · ${game.streak} doğru seri</p><p id="game-timer" class="hint"></p>` : ''}<button id="next" class="primary">${active ? 'Sonraki anlam →' : game || progress.gameRecords().some(x => x.session_id === feedback.sessionId) ? 'Oyun sonucuna dön' : 'Oturum tamamlandı · Ana sayfa'}</button></div>`;
+    const correct = feedback.options?.find(option => option.is_correct);
+    const wrong = feedback.options?.find(option => option.id === feedback.selectedOptionId && !option.is_correct);
+    const others = feedback.options?.filter(option => option !== correct && option !== wrong) ?? [];
+    const primaryResult = `<div class="feedback-options" aria-label="Cevap sonucu">
+      ${wrong ? `<div class="feedback-option incorrect"><span>✕ Seçtiğin yanlış seçenek</span><strong>${esc(wrong.option_text)}</strong></div>` : ''}
+      <div class="feedback-option correct"><span>✓ ${correct ? 'Doğru seçenek' : 'Türkçe karşılığı'}</span><strong>${esc(correct?.option_text ?? feedback.meaning.meaning_tr)}</strong></div>
+    </div>`;
+    const otherOptions = others.length ? `<details class="feedback-details"><summary>Diğer seçenekler (${others.length})</summary><ul>${others.map(option => `<li>${esc(option.option_text)}</li>`).join('')}</ul></details>` : '';
+    const shownExamples = words.examples(feedback.meaning.id, 25);
+    const example = item => `<div class="feedback-example"><p lang="en">${esc(item.sentence_en)}</p><p lang="tr">${esc(item.sentence_tr)}</p></div>`;
+    const firstExample = shownExamples[0] ? `<section class="feedback-first-example" aria-label="İlk örnek cümle">${example(shownExamples[0])}</section>` : '';
+    const otherExamples = shownExamples.length > 1 ? `<details class="feedback-details"><summary>Diğer örnekler (${shownExamples.length - 1})</summary>${shownExamples.slice(1).map(example).join('')}</details>` : '';
+    $('view').innerHTML = `<div class="feedback feedback-card"><h2 role="status">${esc(feedback.title)}</h2>
+      <p class="feedback-word" lang="en">${esc(feedback.word.lemma)}</p>
+      ${primaryResult}${!feedback.options?.length && feedback.selected ? `<p class="muted">Seçtiğin yanıt: ${esc(feedback.selected)}</p>` : ''}
+      ${firstExample}
+      ${game ? `<div class="feedback-score"><span><strong>${game.score}</strong> puan</span><span>${game.streak} doğru seri</span><span id="game-timer" role="timer"></span></div>` : ''}
+      <button id="next" class="primary">${active ? 'Sonraki anlam →' : game || progress.gameRecords().some(x => x.session_id === feedback.sessionId) ? 'Oyun sonucuna dön' : 'Oturum tamamlandı · Ana sayfa'}</button>
+      ${otherOptions}${otherExamples}</div>`;
     bind('next', () => { const wasGame = game || progress.gameRecords().some(x => x.session_id === feedback.sessionId); feedback = null; revealed = false; definitionOpen = false; selectedMatchOptionId = null; pendingEvent = null; active ? render() : go(wasGame ? 'games' : 'home'); }); return;
   }
   const s = progress.activeSession();
@@ -643,11 +657,11 @@ async function answer(result, selectedOptionId = null, typedAnswer = null) {
         : shownRelation ? `relation_${shownMethod}` : 'card_en_tr' }) };
   await progress.recordAnswer(pendingEvent);
   const savedResult = pendingEvent.result;
-  feedback = { sessionId: s.id, title: { known: 'Bildim olarak kaydedildi.', hard: 'Daha kısa aralıkla tekrar edelim.', unknown: 'Tekrar görüşmek üzere.', correct: 'Doğru cevap.', incorrect: 'Bu anlamı birlikte pekiştirelim.', skipped: 'Atlandı; öğrenme düzeyi değişmedi.' }[savedResult], meaning: m, word: words.getWord(m.word_id),
+  feedback = { sessionId: s.id, title: { known: 'Bildim', hard: 'Zorlandım', unknown: 'Bilemedim', correct: 'Doğru', incorrect: 'Yanlış', skipped: 'Atlandı' }[savedResult], meaning: m, word: words.getWord(m.word_id),
     options: pendingEvent.question?.snapshot.options ?? null, selectedOptionId: pendingEvent.question?.selectedOptionId ?? null,
     selected: typedKinds.includes(pendingEvent.question?.snapshot.kind) ? pendingEvent.question.typedAnswer
       : pendingEvent.question?.snapshot.options.find(x => x.id === pendingEvent.question.selectedOptionId)?.option_text };
-  pendingEvent = null; gameClock = null; message('Kaydedildi.'); if (location.hash === '#session') render();
+  pendingEvent = null; gameClock = null; message(''); if (location.hash === '#session') render();
 }
 function examples(id) { return words.examples(id, 2).map(e => `<div class="example"><p lang="en">${esc(e.sentence_en)}</p><small>${esc(e.sentence_tr)}</small></div>`).join(''); }
 function dictionary() {
@@ -908,9 +922,16 @@ setInterval(() => {
   const session = progress.activeSession(), game = session?.plan.game;
   if (!game) return;
   const label = $('game-timer');
-  if (label) label.textContent = game.type === 'timed'
-    ? `Kalan aktif süre: ${Math.max(0, Math.ceil((60000 - game.activeMs - elapsedClock()) / 1000))} saniye. Arka planda durur.`
-    : `Aktif süre: ${Math.floor((game.activeMs + elapsedClock()) / 1000)} saniye.`;
+  if (label) {
+    const remaining = Math.max(0, Math.ceil((60000 - game.activeMs - elapsedClock()) / 1000));
+    const elapsed = Math.floor((game.activeMs + elapsedClock()) / 1000);
+    const compact = Boolean(label.closest('.feedback-card'));
+    label.textContent = game.type === 'timed'
+      ? compact ? `Kalan ${remaining} sn` : `Kalan aktif süre: ${remaining} saniye. Arka planda durur.`
+      : compact ? `Süre ${elapsed} sn` : `Aktif süre: ${elapsed} saniye.`;
+    if (compact) label.setAttribute('aria-label', game.type === 'timed'
+      ? `Kalan aktif süre ${remaining} saniye; arka planda durur.` : `Aktif süre ${elapsed} saniye.`);
+  }
   if (game.type === 'timed' && game.activeMs + elapsedClock() >= 60000 && !actions.writing && !finishingGame)
     action(finishGame, 'game-timeout', true);
 }, 250);
