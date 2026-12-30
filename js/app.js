@@ -596,8 +596,20 @@ function sessionView() {
     <div class="panel study-card"><p class="eyebrow">${esc(labels[m.part_of_speech])} · ${esc(m.cefr_level ?? 'Seviye bilinmiyor')}</p><h2>${esc(heading)}</h2><button id="study-favorite" class="inline-link" aria-pressed="${progress.isFavorite(w.id)}">${progress.isFavorite(w.id) ? '★ Favorilerden çıkar' : '☆ Favorilere ekle'}</button>${definition}${objective}${shownContext ? `<p class="context-sentence" lang="en">${contextSentence}</p>` : ''}${!shownQuestion ? !revealed ? `<button id="reveal" class="secondary">${shownContext ? 'Anlamını Göster' : 'Yanıtı göster'}</button>` : `<div class="answer">${revealedContent}</div>` : ''}</div>
     ${options}${!shownQuestion && revealed ? shownContext ? '<div class="actions"><button id="unknown">Bilmiyorum</button><button id="known" class="primary">Biliyorum</button></div>' : '<div class="actions"><button id="unknown">Bilemedim</button><button id="hard">Zorlandım</button><button id="known" class="primary">Bildim</button></div>' : ''}
     <button id="skip" class="inline-link">Bu anlamı atla</button>${fallback ? `<p class="hint">${esc(methodNames[selected])} için güvenli içerik bulunamadı. İngilizce → Türkçe kartla devam ediyoruz; değerlendirmen öz bildirim olarak saklanacak.</p>` : ''}`;
-  bind('definition-toggle', () => { definitionOpen = !definitionOpen; render(); });
-  bind('study-favorite', async () => { await progress.setFavorite(w.id, !progress.isFavorite(w.id)); render(); }, true);
+  if (shownQuestion && !matching) {
+    const card = document.querySelector('.study-card');
+    card.classList.add('study-card-choice');
+    const tools = document.createElement('details');
+    tools.className = 'session-tools';
+    tools.innerHTML = '<summary>Ek bilgiler ve işlemler</summary>';
+    for (const selector of ['#study-favorite', '.definition-control', '#dynamic-notice', '#view > .hint:not(#game-timer)']) {
+      const item = document.querySelector(selector);
+      if (item) tools.append(item);
+    }
+    $('skip').after(tools);
+  }
+  bind('definition-toggle', () => { definitionOpen = !definitionOpen; render(); document.querySelector('.session-tools')?.setAttribute('open', ''); });
+  bind('study-favorite', async () => { await progress.setFavorite(w.id, !progress.isFavorite(w.id)); render(); document.querySelector('.session-tools')?.setAttribute('open', ''); }, true);
   bind('reveal', () => { revealed = true; render(); });
   for (const b of document.querySelectorAll('[data-match-option]')) b.onclick = () => {
     selectedMatchOptionId = Number(b.dataset.matchOption); render();
@@ -873,6 +885,7 @@ function settings() {
 function render() {
   if (!progress) return;
   const route = location.hash.slice(1) || 'home';
+  document.body.classList.toggle('session-active', route === 'session');
   for (const a of document.querySelectorAll('[data-page]')) a.setAttribute('aria-current', a.dataset.page === route || route.startsWith('word/') && a.dataset.page === 'dictionary' || route === 'session' && a.dataset.page === 'study' ? 'page' : 'false');
   if (route.startsWith('word/') && /^\d+$/.test(route.slice(5))) detail(Number(route.slice(5)));
   else ({ home, study, games, dictionary, lists, screening, help, stats, settings, session: sessionView }[route] ?? home)();
